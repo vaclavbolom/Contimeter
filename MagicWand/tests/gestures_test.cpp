@@ -110,7 +110,7 @@ void testHoldThresholdsAndFreeze() {
   assert(pinValues[UV_PIN] == LOW);
   expectColor(0, 255, 0);
   tick(5500, true);
-  expectColor(0, 255, 20);
+  expectColor(0, 255, 400 / COLOR_STEP_MS);
   release(5501);
   assert(!colorCycling);
   const int blue = selectedBlue;
@@ -404,10 +404,28 @@ void testExtensibleBindings() {
   assert(sequenceCount == 1);
 }
 
+void testColorCycleReachesWhite() {
+  reset();
+  press(100);
+  tick(100 + COLOR_HOLD_MS, true);
+  assert(colorCycling);
+  // Green -> cyan -> blue -> magenta -> white is 4 segments of 255 steps.
+  const uint32_t white = 100 + COLOR_HOLD_MS + 4 * 255 * COLOR_STEP_MS;
+  tick(white - 128 * COLOR_STEP_MS, true);
+  expectColor(255, 127, 255);
+  tick(white, true);
+  expectColor(255, 255, 255);
+  release(white + 1);
+  assert(!colorCycling);
+  tick(white + 1000);
+  expectColor(255, 255, 255);
+}
+
 int main() {
   testInitialColor();
   testStartupSerial();
   testHoldThresholdsAndFreeze();
+  testColorCycleReachesWhite();
   testReleaseDebounceDoesNotExtendHold();
   testMorseTActivatesUv();
   testBounceAndOffBoundary();
@@ -417,5 +435,5 @@ int main() {
   testManualInterruptAndTransition();
   testMillisRollover();
   testExtensibleBindings();
-  puts("12 gesture, LED, and serial behavior tests passed");
+  puts("13 gesture, LED, and serial behavior tests passed");
 }

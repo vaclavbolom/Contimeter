@@ -29,7 +29,7 @@ Avoid looking directly at UV light or exposing skin.
 | --- | --- |
 | Press for less than 150 ms | Immediately on debounced release, stop playback and turn all controlled LEDs off |
 | Enter `-` (Morse T) | UV turns on after the input sequence gap |
-| Hold for 5 seconds | RGB starts cycling; release to keep its current color |
+| Hold for 5 seconds | RGB cycles red → yellow → green → cyan → blue → magenta → white → red; release to keep its current color |
 | Enter `...` (Morse S) | Flash `STEPANKA` using the last selected RGB color |
 | Enter `--` (Morse M) | Enter manual mode, confirmed by flashing `--` |
 
@@ -55,7 +55,7 @@ Timing constants are at the top of the sketch:
 - Output pauses: one dot between symbols, five dots (1,500 ms) between
   letters, and three dots after the final letter before restoring the
   steady color. Adjust `MORSE_LETTER_GAP_MS` to change the letter gap.
-- Color changes every 20 ms.
+- Color changes every 5 ms (`COLOR_STEP_MS`); a full cycle takes about 9 s.
 
 Very short presses are **not** Morse dots. Unrecognized durations or
 sequences do nothing and clear the pending sequence; they never turn off

@@ -3,12 +3,12 @@
 
 #include "ButtonGestures.h"
 
-const int UV_PIN = 8;  // External UV driver, active HIGH
-const int BUTTON_PIN = 4;  // Button between GPIO and GND
+const int UV_PIN = 1;  // External UV driver, active HIGH
+const int BUTTON_PIN = 5;  // Button between GPIO and GND
 const int R_PIN = 2;
 const int G_PIN = 3;
-const int B_PIN = 1;
-const int TEST_PIN = 0;
+const int B_PIN = 4;
+const int TEST_PIN = 8;
 
 const uint32_t DEBOUNCE_MS = 20;
 const uint32_t SHORT_PRESS_MAX_MS = 150;
@@ -18,7 +18,7 @@ const uint32_t MORSE_LETTER_GAP_MS = 5 * MORSE_DOT_MS;
 const uint32_t MORSE_TOLERANCE_MS = 320;
 const uint32_t MORSE_SEQUENCE_GAP_MS = 700;
 const uint32_t COLOR_HOLD_MS = 5000;
-const uint32_t COLOR_STEP_MS = 20;
+const uint32_t COLOR_STEP_MS = 5;
 const char MORSE_NAME[] = "STEPANKA";
 
 bool colorCycling = false;
@@ -102,23 +102,40 @@ void holdReleased() {
   }
 }
 
+// Cycle waypoints; the magenta -> white -> red part mixes all three channels.
+const uint8_t COLOR_WAYPOINTS[][3] = {
+  {255, 0, 0},      // red
+  {255, 255, 0},    // yellow
+  {0, 255, 0},      // green
+  {0, 255, 255},    // cyan
+  {0, 0, 255},      // blue
+  {255, 0, 255},    // magenta
+  {255, 255, 255},  // white
+};
+const uint16_t COLOR_SEGMENT_STEPS = 255;
+const uint16_t COLOR_WAYPOINT_COUNT =
+    sizeof(COLOR_WAYPOINTS) / sizeof(COLOR_WAYPOINTS[0]);
+const uint16_t COLOR_CYCLE_STEPS = COLOR_WAYPOINT_COUNT * COLOR_SEGMENT_STEPS;
+
+uint8_t blendChannel(uint8_t from, uint8_t to, uint16_t position) {
+  return from + (static_cast<int16_t>(to) - from) * position /
+                    static_cast<int16_t>(COLOR_SEGMENT_STEPS);
+}
+
 void updateColors(uint32_t now) {
   const uint32_t steps = (now - colorChangedAt) / COLOR_STEP_MS;
   if (!colorCycling || steps == 0) {
     return;
   }
   colorChangedAt += steps * COLOR_STEP_MS;
-  colorStep = (colorStep + steps % 1530) % 1530;
-  const uint8_t rising = colorStep % 255;
-  const uint8_t falling = 255 - rising;
-  switch (colorStep / 255) {
-    case 0: selectedRed = 255; selectedGreen = rising; selectedBlue = 0; break;
-    case 1: selectedRed = falling; selectedGreen = 255; selectedBlue = 0; break;
-    case 2: selectedRed = 0; selectedGreen = 255; selectedBlue = rising; break;
-    case 3: selectedRed = 0; selectedGreen = falling; selectedBlue = 255; break;
-    case 4: selectedRed = rising; selectedGreen = 0; selectedBlue = 255; break;
-    case 5: selectedRed = 255; selectedGreen = 0; selectedBlue = falling; break;
-  }
+  colorStep = (colorStep + steps % COLOR_CYCLE_STEPS) % COLOR_CYCLE_STEPS;
+  const uint16_t segment = colorStep / COLOR_SEGMENT_STEPS;
+  const uint16_t position = colorStep % COLOR_SEGMENT_STEPS;
+  const uint8_t* from = COLOR_WAYPOINTS[segment];
+  const uint8_t* to = COLOR_WAYPOINTS[(segment + 1) % COLOR_WAYPOINT_COUNT];
+  selectedRed = blendChannel(from[0], to[0], position);
+  selectedGreen = blendChannel(from[1], to[1], position);
+  selectedBlue = blendChannel(from[2], to[2], position);
   showSelectedColor();
 }
 

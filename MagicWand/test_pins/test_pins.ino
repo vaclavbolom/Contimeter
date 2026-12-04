@@ -1,4 +1,5 @@
-const int LEDS[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21};
+// const int LEDS[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21};
+const int LEDS[] = {1};
 const int LED_COUNT = sizeof(LEDS) / sizeof(LEDS[0]);
 
 unsigned long previous = 0;
